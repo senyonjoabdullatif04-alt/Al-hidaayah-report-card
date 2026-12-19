@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Al-Hidaayah Nursery & Primary School — Report Card PWA (2026–2030)</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- LOGIN SCREEN OVERLAY -->
+  <div class="login-overlay no-print" id="loginScreen">
+    <div class="login-card">
+      <h2>Al-Hidaayah Staff Portal</h2>
+      <p class="login-sub">P.O. Box 22024, Naggalama, Mukono • Tel: 256(0)703946628</p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginRole">Role:</label>
+          <select id="loginRole" required>
+            <option value="teacher">Teacher</option>
+            <option value="secretary">Secretary</option>
+            <option value="headteacher">Headteacher</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password:</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••">
+        </div>
+
+        <p class="login-error" id="loginError"></p>
+
+        <button type="submit" class="login-btn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div id="appContainer" style="display: none;">
+
+    <!-- TOP CONTROL BAR (TRACK, YEAR, TERM, DATES, ROLE, APPROVAL & PRINT) -->
+    <div class="toolbar no-print">
+      <div class="control-group">
+        <label for="trackSelect"><strong>Track:</strong></label>
+        <select id="trackSelect">
+          <option value="secular">Secular Report </option>
+          <option value="theology">Islamic Theology Report </option>
+        </select>
+
+        <!-- 5-YEAR ACADEMIC CYCLE (2026 - 2030) -->
+        <label for="yearSelect"><strong>Year:</strong></label>
+        <select id="yearSelect">
+          <option value="2026">2026</option>
+          <option value="2027">2027</option>
+          <option value="2028">2028</option>
+          <option value="2029">2029</option>
+          <option value="2030">2030</option>
+        </select>
+
+        <label for="termSelect"><strong>Term:</strong></label>
+        <select id="termSelect">
+          <option value="Term 1">Term 1</option>
+          <option value="Term 2">Term 2</option>
+          <option value="Term 3">Term 3</option>
+        </select>
+
+        <label for="termEndDateInput"><strong>Term Ends:</strong></label>
+        <input type="date" id="termEndDateInput">
+
+        <label for="nextTermBeginInput"><strong>Next Term Begins:</strong></label>
+        <input type="date" id="nextTermBeginInput">
+
+        <span class="logged-user-pill" id="activeRoleBadge">Role: Teacher</span>
+        <button type="button" class="logout-btn" id="logoutBtn">Logout</button>
+      </div>
+
+      <!-- ADMIN APPROVAL PANEL (APPROVE ALL / APPROVE ALL EXCEPT / SINGLE PUPIL) -->
+      <div class="control-group head-approval-box" id="headApprovalPanel" style="display: none;">
+        <button type="button" class="approve-btn" id="approveAllBtn">Approve All</button>
+        <button type="button" class="approve-except-btn" id="approveExceptBtn">Approve All Except…</button>
+        <button type="button" class="toggle-pupil-approve-btn" id="togglePupilApproveBtn">Hold This Pupil (Fees)</button>
+      </div>
+
+      <!-- STATUS BADGE -->
+      <div class="status-pill" id="approvalStatusBadge">
+        Status: Pending Admin Approval
+      </div>
+
+      <!-- UPLOAD CONTROLS -->
+      <div class="upload-controls">
+        <label class="file-btn" id="badgeUploadWrap">
+          <span>Upload Badge</span>
+          <input type="file" id="badgeInput" accept="image/*" hidden>
+        </label>
+        <label class="file-btn" id="teacherSigWrap">
+          <span>Teacher Sign</span>
+          <input type="file" id="teacherSigInput" accept="image/*" hidden>
+        </label>
+        <label class="file-btn" id="headSigWrap">
+          <span>Head Sign</span>
+          <input type="file" id="headSigInput" accept="image/*" hidden>
+        </label
+        <label class="file-btn" id="stampWrap">
+          <span>School Stamp</span>
+          <input type="file" id="stampInput" accept="image/*" hidden>
+        </label>
+      </div>
+
+      <!-- PRINT BUTTON (Secretary only, after Admin approval for active pupil) -->
+      <button class="print-btn" id="printBtn" onclick="handlePrint()" disabled>
+        Print / Save PDF
+      </button>
+    </div>
+
+    <!-- PUPIL ROSTER BAR (CLASS FILTER, VIEW SWITCHER, ADD/REMOVE & CARRY OVER) -->
+    <div class="toolbar no-print roster-bar" id="pupilRosterBar">
+      <div class="control-group">
+        <label for="classFilterSelect"><strong>Class Filter:</strong></label>
+        <select id="classFilterSelect">
+          <option value="ALL">All Classes</option>
+          <option value="P.1">Primary One (P.1)</option>
+          <option value="P.2">Primary Two (P.2)</option>
+          <option value="P.3">Primary Three (P.3)</option>
+          <option value="P.4">Primary Four (P.4)</option>
+          <option value="P.5">Primary Five (P.5)</option>
+          <option value="P.6">Primary Six (P.6)</option>
+          <option value="P.7">Primary Seven (P.7)</option>
+        </select>
+
+        <label for="viewModeSelect"><strong>View:</strong></label>
+        <select id="viewModeSelect">
+          <option value="card">Individual Report Card</option>
+          <option value="marksheet">Subject Mark Sheet (Teacher Entry)</option>
+          <option value="ranksheet">Class Rank Sheet</option>
+        </select>
+
+        <label for="pupilSelect"><strong>Select Pupil:</strong></label>
+        <select id="pupilSelect"></select>
+
+        <input type="text" id="newPupilName" placeholder="New pupil name (English)...">
+        <input type="text" id="newPupilNameAr" dir="rtl" lang="ar" placeholder="الاسم بالعربية (اختياري)">
+        <input type="text" id="newPupilClass" placeholder="Class (e.g. P.2 or P.5)" style="width: 115px;">
+        <input type="text" id="newPupilReg" placeholder="Reg / Index No" style="width: 115px;">
+
+        <button type="button" class="add-pupil-btn" id="addPupilBtn">+ Add Pupil</button>
+        <button type="button" class="remove-pupil-btn" id="removePupilBtn">- Remove Pupil</button>
+        <button type="button" class="carry-over-btn" id="carryOverBtn">
+          Carry Over Returning Pupils to Next Term
+        </button>
+
+        <label class="promote-toggle" id="promoteToggleWrap">
+          <input type="checkbox" id="promoteClassesCheckbox" checked>
+          <span>Promote classes (Term 3 → Term 1)</span>
+        </label>
+      </div>
+      <span class="save-notice" id="saveNotice">Saved locally (5-Year Archive: 2026–2030)</span>
+    </div>
+
+    <!-- ADMIN PASSWORD SETTINGS PANEL -->
+    <div class="toolbar no-print password-manager-bar" id="passwordManagerPanel" style="display: none;">
+      <strong>Change Staff Passwords:</strong>
+
+      <div class="control-group">
+        <select id="targetRoleSelect">
+          <option value="teacher">Teacher</option>
+          <option value="secretary">Secretary</option>
+          <option value="headteacher">Headteacher</option>
+        </select>
+
+        <input type="password" id="newRolePassword" placeholder="New password (min 4 chars)" minlength="4">
+        <button type="button" class="save-pw-btn" id="savePasswordBtn">
+          Update Password
+        </button>
+        <span class="pw-feedback" id="pwFeedback"></span>
+      </div>
+    </div>
+
+    <!-- ADMIN BACKUP & RESTORE PANEL (2026–2030 ARCHIVE) -->
+    <div class="toolbar no-print backup-manager-bar" id="backupManagerPanel" style="display: none;">
+      <strong>5-Year Archive (2026–2030):</strong>
+
+      <div class="control-group">
+        <button type="button" class="backup-btn" id="backupDataBtn">Backup 5-Year Data</button>
+        <label class="file-btn restore-btn" id="restoreDataWrap">
+          <span>Restore Backup</span>
+          <input type="file" id="restoreDataInput" accept=".json,application/json" hidden>
+        </label>
+        <span class="backup-feedback" id="backupFeedback"></span>
+      </div>
+    </div>
+
+    <!-- PRINTABLE INDIVIDUAL REPORT CARD -->
+    <div class="report-card" id="reportCard">
+      <div class="header-with-badge">
+        <div class="badge-slot">
+          <img id="badgeImg" class="badge-preview" alt="">
+          <span class="badge-placeholder" id="badgePlaceholder">SCHOOL BADGE</span>
+        </div>
+
+        <div class="header-text">
+          <h1 contenteditable="true" id="schoolNameHeading">AL-HIDAAYAH NURSERY AND PRIMARY SCHOOL</h1>
+          <p class="school-contact" contenteditable="true" id="schoolContactLine">P.O. Box 22024, Naggalama, Mukono • Tel: 0703946628</p>
+          <p id="reportTrackSubtitle">SECULAR ACADEMIC REPORT CARD (END OF TERM)</p>
+        </div>
+
+        <div class="badge-spacer"></div>
+      </div>
+
+      <!-- BILINGUAL STUDENT & TERM INFO (ENGLISH LEFT / ARABIC RIGHT) -->
+      <div class="student-info" id="studentInfoBlock">
+        <div class="info-row">
+          <div class="info-en">
+            <strong>Pupil's Name:</strong>
+            <span id="displayPupilNameEn">Amina Namukasa</span>
+          </div>
+          <div class="info-ar" dir="rtl" lang="ar">
+            <strong>اسم التلميذ:</strong>
+            <span id="displayPupilNameAr">أمينة ناموكاسا</span>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="info-en">
+            <strong>Class:</strong>
+            <span id="displayPupilClassEn">Primary Seven (P.7)</span>
+          </div>
+          <div class="info-ar" dir="rtl" lang="ar">
+            <strong>الصف:</strong>
+            <span id="displayPupilClassAr">الصف السابع الابتدائي (P.7)</span>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="info-en">
+            <strong>Index / Reg No:</strong>
+            <span id="displayPupilRegEn">2026-001</span>
+          </div>
+          <div class="info-ar" dir="rtl" lang="ar">
+            <strong>رقم التسجيل:</strong>
+            <span id="displayPupilRegAr">2026-001</span>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="info-en">
+            <strong>Term / Year:</strong>
+            <span id="displayTermYearEn">Term 1 - 2026</span>
+          </div>
+          <div class="info-ar" dir="rtl" lang="ar">
+            <strong>الفصل / السنة:</strong>
+            <span id="displayTermYearAr">الفصل الأول - 2026</span>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="info-en">
+            <strong>Term Ended On:</strong>
+            <span id="displayTermEndEn">-</span>
+          </div>
+          <div class="info-ar" dir="rtl" lang="ar">
+            <strong>تاريخ نهاية الفصل:</strong>
+            <span id="displayTermEndAr">-</span>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <div class="info-en">
+            <strong>Next Term Begins:</strong>
+            <span id="displayNextTermBeginEn">-</span>
+          </div>
+          <div class="info-ar" dir="rtl" lang="ar">
+            <strong>بداية الفصل القادم:</strong>
+            <span id="displayNextTermBeginAr">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRACK 1: SECULAR SUBJECTS (LOWER P.1–P.3 & UPPER P.4–P.7) -->
+      <div id="secularPanel">
+        <h3 class="section-heading secular-heading" id="secularHeading">
+          SECULAR SUBJECTS — END-OF-TERM RESULTS
+        </h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th class="center">Mid-Term (/100)</th>
+              <th class="center">End-of-Term (/100)</th>
+              <th class="center">End-Term Score (/100)</th>
+              <th class="center">Grade</th>
+              <th class="center">Subj. Rank</th>
+              <th>Remark</th>
+            </tr>
+          </thead>
+          <tbody id="secularBody"></tbody>
+        </table>
+      </div>
+
+      <!-- TRACK 2: ISLAMIC THEOLOGY SUBJECTS -->
+      <div id="theologyPanel" style="display: none;">
+        <h3 class="section-heading theology-heading">
+          ISLAMIC THEOLOGY SUBJECTS — العلوم الشرعية (END OF TERM)
+        </h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Subject / المادة</th>
+              <th class="center">Mid-Term / منتصف</th>
+              <th class="center">End-of-Term / نهاية</th>
+              <th class="center">End-Term Score / الدرجة</th>
+              <th class="center">Grade / التقدير</th>
+              <th class="center">Subj. Rank / الترتيب</th>
+              <th>Remark / الملاحظة</th>
+            </tr>
+          </thead>
+          <tbody id="theologyBody"></tbody>
+        </table>
+      </div>
+
+      <!-- SUMMARY FOR ACTIVE REPORT CARD -->
+      <div class="summary-box">
+        <div><span id="lblMidTotal">Mid-Term Total:</span> <strong id="midTotalDisplay">0 / 400</strong></div>
+        <div><span id="lblEndTotal">End-Term Total:</span> <strong id="endTotalDisplay">0 / 400</strong></div>
+        <div><span id="lblFinalAvg">End-Term Average:</span> <strong id="finalAvgDisplay">0%</strong></div>
+      </div>
+
+      <div class="summary-box overall-highlight">
+        <div><span id="lblAgg">Aggregate:</span> <strong id="aggDisplay">0</strong></div>
+        <div><span id="lblDiv">Division:</span> <strong id="divDisplay">-</strong></div>
+        <div>
+          <span id="lblRank">Class Rank:</span>
+          <strong id="rankUnlockedDisplay" style="display: none;">1 / 1</strong>
+          <strong id="rankLockedText" class="locked-text">Awaiting Admin Approval</strong>
+        </div>
+      </div>
+
+      <!-- FREE-TEXT COMMENTS -->
+      <div class="comments-section">
+        <div class="comment-box">
+          <label for="teacherComment"><strong id="lblTeacherComment">Class Teacher's Comment:</strong></label>
+          <textarea id="teacherComment" rows="2" placeholder="Type class teacher's comment here..."></textarea>
+        </div>
+        <div class="comment-box">
+          <label for="headComment"><strong id="lblHeadComment">Headteacher's Comment:</strong></label>
+          <textarea id="headComment" rows="2" placeholder="Type headteacher's comment here..."></textarea>
+        </div>
+      </div>
+
+      <!-- SIGNATURES & STAMP -->
+      <div class="footer-auth">
+        <div class="auth-block">
+          <img id="teacherSigImg" class="sig-preview" alt="">
+          <div class="sig-line" id="lblTeacherSig">Class Teacher's Signature</div>
+        </div>
+
+        <div class="stamp-block">
+          <img id="stampImg" class="stamp-preview" alt="">
+          <div class="stamp-placeholder" id="lblStamp">OFFICIAL SCHOOL STAMP</div>
+        </div>
+
+        <div class="auth-block">
+          <img id="headSigImg" class="sig-preview" alt="">
+          <div class="sig-line" id="lblHeadSig">Headteacher's Signature</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEACHER SUBJECT MARK SHEET (AUTO-POPULATES REPORT CARDS) -->
+    <div class="report-card mark-sheet-card" id="subjectMarkSheet" style="display: none;">
+      <div class="header-with-badge">
+        <div class="badge-slot">
+          <img id="markSheetBadgeImg" class="badge-preview" alt="">
+          <span class="badge-placeholder" id="markSheetBadgePlaceholder">SCHOOL BADGE</span>
+        </div>
+
+        <div class="header-text">
+          <h1 id="markSheetSchoolTitle">AL-HIDAAYAH NURSERY AND PRIMARY SCHOOL</h1>
+          <p class="school-contact" id="markSheetContactLine">P.O. Box 22024, Naggalama, Mukono • Tel: 0703946628</p>
+          <p id="markSheetSubtitle">SUBJECT MARK SHEET — PAPER ENTRY</p>
+        </div>
+        
+        <div class="badge-spacer"></div>
+      </div>
+
+      <div class="mark-sheet-controls no-print">
+        <div class="control-group">
+          <label for="markSheetSubjectSelect"><strong>Select Subject / Paper:</strong></label>
+          <select id="markSheetSubjectSelect"></select>
+        </div>
+        <span class="auto-sync-note" id="markSheetSyncNote">
+          Marks save automatically and update every pupil's report card.
+        </span>
+      </div>
+
+      <div class="rank-sheet-meta">
+        <div><strong>Track:</strong> <span id="msTrackLabel">Secular (English)</span></div>
+        <div><strong>Class:</strong> <span id="msClassLabel">All Classes</span></div>
+        <div><strong>Term / Year:</strong> <span id="msTermYearLabel">Term 1 - 2026</span></div>
+      </div>
+
+      <table class="mark-sheet-table">
+        <thead>
+          <tr>
+            <th class="center">#</th>
+            <th>Pupil Name</th>
+            <th>Class</th>
+            <th class="center">Mid-Term (/100)</th>
+            <th class="center">End-of-Term (/100)</th>
+            <th class="center">Grade (End)</th>
+            <th class="center">Remark</th>
+          </tr>
+        </thead>
+        <tbody id="markSheetBody"></tbody>
+      </table>
+    </div>
+
+    <!-- PRINTABLE CLASS RANK SHEET & OVERALL SUBJECT PERFORMANCE (P.1–P.7) -->
+    <div class="report-card rank-sheet-card" id="classRankSheet" style="display: none;">
+      <div class="header-with-badge">
+        <div class="badge-slot">
+          <img id="sheetBadgeImg" class="badge-preview" alt="">
+          <span class="badge-placeholder" id="sheetBadgePlaceholder">SCHOOL BADGE</span>
+        </div>
+
+        <div class="header-text">
+          <h1 id="sheetSchoolTitle">AL-HIDAAYAH NURSERY AND PRIMARY SCHOOL</h1>
+          <p class="school-contact" id="sheetContactLine">P.O. Box 22024, Naggalama, Mukono • Tel: 0703946628</p>
+          <p id="sheetSubtitle">CLASS RANK SHEET — P.1–P.7</p>
+        </div>
+
+        <div class="badge-spacer"></div>
+      </div>
+
+      <div class="rank-sheet-meta">
+        <div><strong>Track:</strong> <span id="sheetTrackLabel">Secular (English)</span></div>
+        <div><strong>Class:</strong> <span id="sheetClassLabel">All Classes</span></div>
+        <div><strong>Term / Year:</strong> <span id="sheetTermYearLabel">Term 1 - 2026</span></div>
+      </div>
+
+      <div class="rank-sheet-actions no-print">
+        <button type="button" class="csv-btn" id="downloadCsvBtn" disabled>
+          Download Rank Sheet CSV
+        </button>
+        <span class="csv-feedback" id="csvFeedback"></span>
+      </div>
+
+      <div id="rankSheetLockedBanner" class="sheet-locked-banner" style="display: none;">
+        Ranks are locked until the Admin / Headteacher approves this track and term.
+      </div>
+
+      <table class="rank-sheet-table">
+        <thead>
+          <tr>
+            <th class="center">Rank</th>
+            <th>Pupil Name</th>
+            <th>Class</th>
+            <th class="center">Mid-Term</th>
+            <th class="center">End-of-Term</th>
+            <th class="center">End-Term Avg</th>
+            <th class="center">Aggregate</th>
+            <th class="center">Division</th>
+          </tr>
+        </thead>
+        <tbody id="rankSheetBody"></tbody>
+      </table>
+
+      <div class="school-perf-block" id="schoolSubjectPerfBlock">
+        <h3 class="section-heading perf-heading" id="schoolSubjectPerfHeading">
+          OVERALL SCHOOL PERFORMANCE BY SUBJECT
+        </h3>
+        <table class="perf-table">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th class="center">Pupils</th>
+              <th class="center">School Mid Avg</th>
+              <th class="center">School End Avg</th>
+              <th class="center">Highest End Score</th>
+              <th class="center">Distinctions (D1–D2)</th>
+              <th class="center">Pass Rate (≥40%)</th>
+            </tr>
+          </thead>
+          <tbody id="schoolSubjectPerfBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN "APPROVE ALL EXCEPT (SCHOOL FEES HOLD)" MODAL -->
+  <div class="modal-overlay no-print" id="approveExceptModal" style="display: none;">
+    <div class="modal-card">
+      <h3>Approve All Except (Hold for School Fees)</h3>
+      <p class="modal-sub">
+        Tick the pupils whose report cards should <strong>remain locked / held</strong> due to school fees. Unchecked pupils will be approved for printing.
+      </p>
+
+      <div class="except-checklist" id="exceptChecklist"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="logout-btn" id="cancelExceptBtn">Cancel</button>
+        <button type="button" class="approve-btn" id="applyExceptBtn">Apply Approval</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => console.error("SW error:", err));
+      });
+    }
+  </script>
+</body>
+</html>
